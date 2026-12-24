@@ -219,4 +219,4 @@ function calendarReminder(){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar'}));a.download='MeriThali.ics';a.click()
 }
 go()
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{if($('connection'))$('connection').textContent=t('Offline setup failed. Reopen online.','ऑफ़लाइन सेटअप विफल। ऑनलाइन खोलें।')})
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{if($('connection'))$('connection').textContent=t('Offline setup failed. Reopen online.','ऑफ़लाइन सेटअप विफल। ऑनलाइन खोलें।')})
