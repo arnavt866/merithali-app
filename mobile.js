@@ -88,6 +88,7 @@ function searchCatalog(q){
  const custom=i=>i>=foods.length&&i<foods.length+db.custom.length
  buttons.sort((a,b)=>Number(custom(b.i))-Number(custom(a.i))||Number(b.f[0].toLowerCase()===q)-Number(a.f[0].toLowerCase()===q)||nameOf(a.f).localeCompare(nameOf(b.f),hi?'hi':'en'))
  const render=({f,i})=>btn(nameOf(f)+(custom(i)?' ✓':' ≈'),'portion('+i+')','wide')
+ if(!buttons.length&&q&&parseMeal(q).every(r=>r.i!=null))return ''
  if(!buttons.length)return '<p>'+t('No match. Try another spelling or save your own food.','नहीं मिला। दूसरा नाम खोजें या अपना खाना जोड़ें।')+'</p>'
  if(q)return buttons.map(render).join('')
  const usual=common.map(i=>btn(nameOf(foods[i]),'portion('+i+')','chip')).join('')

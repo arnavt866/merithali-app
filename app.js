@@ -32,7 +32,7 @@ function summary(list,target){
  ${target?`<progress value="${k}" max="${target}"></progress>${target} kcal · ${Math.abs(target-k)} ${k>target?t('above target','लक्ष्य से अधिक'):t('remaining','बाकी')}`:''}
  <p>${t('Protein','प्रोटीन')} ≈ ${+p.toFixed(1)} g ${u?t('(partial)','(अधूरा)'):''}</p></div>`
 }
-function desc(r){return `${nameOf(all()[r.i])} · ${r.q} ${units()[r.unit]}${r.size===.7?t(' small',' छोटा'):r.size===1.4?t(' large',' बड़ा'):''}`}
+function desc(r){return `${nameOf(all()[r.i])} · ${r.q} ${!hi&&r.q!==1&&r.unit<4?units()[r.unit]+'s':units()[r.unit]}${r.size===.7?t(' small',' छोटा'):r.size===1.4?t(' large',' बड़ा'):''}`}
 function familyPicker(){
  return '<section><label>'+t('Whose diary?','किसकी डायरी?')+'<select id="person" onchange="switchDiary(+this.value)">'+choices(family.names.map(n=>esc(n||t('My diary','मेरी डायरी'))),family.active)+'</select></label><details><summary>'+t('Add or rename a profile','प्रोफ़ाइल जोड़ें या नाम बदलें')+'</summary>'+field(t('First name','नाम'),'personName','','text')+btn(t('Add profile','प्रोफ़ाइल जोड़ें'),'setName(true)')+btn(t('Rename current','नाम बदलें'),'setName(false)')+'<p>'+t('This device only. Anyone using this browser can open any profile.','सिर्फ इसी डिवाइस पर। इस ब्राउज़र में सभी प्रोफ़ाइल देख सकते हैं।')+'</p></details></section>'
 }

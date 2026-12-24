@@ -211,7 +211,7 @@ function parseMeal(input){
  const unit=parts[0]||''
  const mass=/^(?:g|gm|grams?|gram|ग्राम|ml|मिली)$/.test(unit)
  if(mass||/^(?:bowls?|katori|कटोरी|कप|cups?|pieces?|पीस)$/.test(unit))parts.shift()
- const name=parts.join(' ').replace(/^(roti|biscuit|idli|dosa|paratha)s$/,'$1')
+ const name=parts.join(' ').replace(/^(roti|biscuit|idli|dosa|paratha)s$/,'$1').replace(/\b(chilla|cheela|chila|chela)s?$/,'cheela').replace(/\bsooji\b/,'suji').replace(/^chapati$|^phulka$/,'roti').replace(/^daal$/,'dal').replace(/^chawal$/,'rice')
  const options=all().map((f,i)=>({i,f})).filter(({f})=>name&&f.slice(0,3).some(s=>s.toLowerCase()===name))
  if(options.length!==1||!(q>0&&q<=5000))return {raw}
  const {f,i}=options[0]
@@ -229,6 +229,7 @@ function parseMeal(input){
 function quickMeal(){
  const items=parseMeal($('query').value)
  const good=items.every(r=>r.i!=null)
+ if(good)$('results').innerHTML=''
  $('notice').innerHTML=items.map(r=>r.i==null?'<p>'+t('Check name or quantity','नाम या मात्रा जाँचें')+' · '+esc(r.raw)+'</p>':'<p>'+desc(r)+' ≈ '+r.k+' kcal</p>').join('')+(good?btn(t('Save all','सब सेव करें')+' · '+stats(items)[0]+' kcal','saveQuick()','primary'):'')
 }
 function saveQuick(){
