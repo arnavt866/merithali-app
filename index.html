@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MeriThali"><meta name="robots" content="noindex,nofollow"><title>MeriThali</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#164c40">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:610px;background:#faf7ef;color:#173e34;font:18px/1.45 system-ui;padding:18px 16px 130px}
+header,.row,nav{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}
+header{font: bold 28px Georgia;margin-bottom:20px}header span{color:#b64e1c}
+h1,h2,p{margin:10px 0}h1{font-size:29px}h2{font-size:21px}
+section,.hero{background:white;border:1px solid #e7e2d6;padding:17px;border-radius:22px;margin:13px 0}
+.hero{background:#164c40;color:white;border:none;padding:23px}.hero strong{font: bold 43px Georgia;color:#ffdda0}
+button,input,select{border:1px solid #dadfd6;color:inherit;background:white;font:inherit;padding:11px;border-radius:14px;max-width:100%;min-height:48px}
+button{cursor:pointer;font-weight:600;margin:3px 0;color:#164c40}button:hover,.on{background:#deefdf;border-color:#478369}
+input,select,.wide{width:100%}input[type=checkbox]{width:22px;min-height:22px;vertical-align:middle}
+label,summary{display:block;margin:13px 0;cursor:pointer}summary{color:#96501f;text-decoration:underline}
+.primary{background:#ffbd66;color:#402b11;border:0;width:100%}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,610px);background:white;padding:9px 6px calc(9px + env(safe-area-inset-bottom));border-top:1px solid #ddd;gap:1px}
+nav button{font-size:16px;border:none;padding:10px 7px;flex:1}
+small{font-size:15px}progress{width:100%;accent-color:#ffa741;height:18px}
+.item{border-bottom:1px solid #eee;padding:9px 0;overflow-wrap:anywhere}
+.item button{font-size:16px}img{max-width:100%}aside{color:#874315}
+body{padding-top:max(18px,env(safe-area-inset-top));padding-bottom:calc(130px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+nav{flex-wrap:nowrap;box-shadow:0 -5px 18px #12362a0a}
+nav button{min-width:0;padding-inline:2px}
+button{touch-action:manipulation}
+input,select,textarea{min-width:0}
+:focus-visible{outline:3px solid #925019;outline-offset:2px}
+.hero{background:radial-gradient(circle at 105% -30%,#34765d,#164c40 65%)}
+.install{margin:12px 0;padding:1px 14px;border-radius:16px;background:#e9efdf}
+.install summary{font-weight:600;color:#215043;text-decoration:none}
+details>summary:before{content:'＋ ';font-weight:bold}
+details[open]>summary:before{content:'− '}
+@media(max-width:365px){body{padding-inline:10px}nav button{font-size:14px}section{padding:12px}header{font-size:24px}}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.chip{margin:0;background:#edf2e5;border-color:#dce5d1;text-align:left;font-size:17px}
+@media print{nav,button,input,select,summary{display:none}body{padding:0}.hero,.hero strong{color:black}section{break-inside:avoid}}
+</style>
+<header><div>◉ Meri<span>Thali</span></div><button id="language"></button></header>
+<small id="activeName"></small><main></main><nav></nav><script src="food.js"></script><script src="features.js"></script><script src="mobile.js"></script><script src="app.js"></script></html>
