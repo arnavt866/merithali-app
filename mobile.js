@@ -82,17 +82,22 @@ function servingGuide(f,unit,size,q){
  return `<div class="row"><span>${t('Estimated total','अनुमानित मात्रा')} ≈ ${amount} ${f[3]===2?'ml':'g'}</span>
  <svg width="96" height="44" viewBox="0 0 108 44" aria-hidden="true">${[.7,1,1.4].map((s,j)=>`<g fill="${size===s?'#edaa51':'#e4e7da'}" stroke="#235045" stroke-width="1.5" transform="translate(${16+35*j},22) scale(${Math.sqrt(s)})">${f[3]===0?'<circle r="13"/>':f[3]===2?'<path d="M-12 -14H12L9 14H-9Z"/>':'<path d="M-14 -5 Q0 23 14 -5 Z"/><ellipse cy="-5" rx="14" ry="4"/>'}</g>`).join('')}</svg></div>`
 }
-function searchCatalog(q){
+function searchCatalog(q,limit=24){
+ const clean=x=>x.toLowerCase().replace(/parantha/g,'paratha').replace(/chhole|chole|choley/g,'chhola').replace(/paneer|panir/g,'paneer').replace(/aa/g,'a').replace(/oo/g,'u').replace(/ee/g,'i')
+ q=q.toLowerCase().trim();const words=clean(q).split(/\s+/)
+
  const common=[0,1,2,3,6,7,11,13,14,25,26,27]
- const buttons=all().map((f,i)=>({f,i})).filter(({f})=>q.split(/\s+/).every(x=>f.slice(0,3).join(' ').toLowerCase().includes(x)))
+ const buttons=all().map((f,i)=>({f,i})).filter(({f})=>words.every(x=>clean(f.slice(0,3).join(' ')).includes(x)))
  const custom=i=>i>=foods.length&&i<foods.length+db.custom.length
  buttons.sort((a,b)=>Number(custom(b.i))-Number(custom(a.i))||Number(b.f[0].toLowerCase()===q)-Number(a.f[0].toLowerCase()===q)||nameOf(a.f).localeCompare(nameOf(b.f),hi?'hi':'en'))
- const render=({f,i})=>btn(nameOf(f)+(custom(i)?' ✓':' ≈'),'portion('+i+')','wide')
+ const render=({f,i})=>btn(nameOf(f)+(f[9]!=null?' · INDB':'')+(custom(i)?' ✓':' ≈'),'portion('+i+')','wide')
  if(!buttons.length&&q&&parseMeal(q).every(r=>r.i!=null))return ''
- if(!buttons.length)return '<p>'+t('No match. Try another spelling or save your own food.','नहीं मिला। दूसरा नाम खोजें या अपना खाना जोड़ें।')+'</p>'
- if(q)return buttons.map(render).join('')
+ if(!buttons.length)return btn(t('Estimate using a similar food','मिलते-जुलते खाने से अनुमान'),'similarFood()','wide')+'<p>'+t('No match. Try another spelling or save your own food.','नहीं मिला। दूसरा नाम खोजें या अपना खाना जोड़ें।')+'</p>'
+ const more=btn(t('Show more','और देखें'),"document.getElementById('results').innerHTML=searchCatalog(document.getElementById('query').value,"+(limit+30)+")",'wide')
+ if(q)return buttons.slice(0,limit).map(render).join('')+(buttons.length>limit?more:'')
+ if(limit===100000)return buttons.filter(x=>!custom(x.i)).map(render).join('')
  const usual=common.map(i=>btn(nameOf(foods[i]),'portion('+i+')','chip')).join('')
- return '<div class="grid">'+usual+'</div>'+buttons.filter(x=>custom(x.i)).map(render).join('')+'<details><summary>'+t('All foods','सभी व्यंजन')+'</summary>'+buttons.filter(x=>!custom(x.i)).map(render).join('')+'</details>'
+ return '<div class="grid">'+usual+'</div>'+buttons.filter(x=>custom(x.i)).map(render).join('')+'<details><summary>'+t('All foods','सभी व्यंजन')+' · '+buttons.length+'</summary>'+buttons.filter(x=>!custom(x.i)).slice(0,limit).map(render).join('')+(limit<buttons.length?btn(t('Browse all','सभी देखें'),"this.parentElement.innerHTML=searchCatalog('',100000)"):'')+'</details>'
 }
 async function shareCsv(blob,name){
  try{
@@ -119,5 +124,24 @@ function storeDiary(){
  db=JSON.parse(lastStored||'{"items":[],"custom":[],"done":[]}')
  alert(t('Storage full. This change was not saved. Export a backup before clearing any data.','जगह नहीं है। बदलाव सेव नहीं हुआ। डेटा हटाने से पहले बैकअप बनाएँ।'))
  go(0);throw e
+ }
+}
+
+
+function similarFood(){
+ const input=$('query').value.trim().slice(0,65)
+ main.innerHTML=`<h2>${esc(input)}</h2><p>${t('Choose a similar dish. Its serving and nutrition will be copied as an estimate.','मिलता-जुलता खाना चुनें। उसी की मात्रा और पोषण अनुमान के लिए इस्तेमाल होंगे।')}</p>
+ <input id="similar" type="search" placeholder="${t('Search for a similar food','मिलता-जुलता खाना खोजें')}"><div id="matches"></div>`
+ $('similar').oninput=()=>{
+ const query=$('similar').value.trim().toLowerCase()
+ $('matches').replaceChildren()
+ if(!query)return
+ all().map((f,i)=>({f,i})).filter(({f})=>f.slice(0,3).join(' ').toLowerCase().includes(query)).slice(0,18).forEach(({f})=>{
+ const b=document.createElement('button')
+ b.className='wide'
+ b.textContent=f[hi?1:0]+' · '+Math.round(f[5])+' kcal / '+f[4]+(f[3]===2||f[3]===5?' ml':' g')
+ b.onclick=()=>{const name=input+' ≈ '+f[hi?1:0];addCustom([name,name,'',...f.slice(3,8)])}
+ $('matches').append(b)
+ })
  }
 }

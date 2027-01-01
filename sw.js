@@ -1,5 +1,5 @@
 const prefix='merithali-'+self.registration.scope+'-'
-const key=prefix+'11'
+const key=prefix+'12'
 const assets=['./','./index.html','./app.js','./food.js','./features.js','./manifest.webmanifest','./icon.svg','./mobile.js','./icon-180.png','./icon-192.png','./icon-512.png']
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(key)
@@ -16,3 +16,4 @@ self.onfetch=e=>{
  if(e.request.method!=='GET')return
  e.respondWith(caches.open(key).then(c=>c.match(e.request)).then(r=>r||fetch(e.request)))
 }
+

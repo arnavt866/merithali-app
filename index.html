@@ -32,6 +32,22 @@ details[open]>summary:before{content:'− '}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
 .chip{margin:0;background:#edf2e5;border-color:#dce5d1;text-align:left;font-size:17px}
 @media print{nav,button,input,select,summary{display:none}body{padding:0}.hero,.hero strong{color:black}section{break-inside:avoid}}
+
+#activeName{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#activeName button{flex:auto;width:auto}
+dialog{background:white}
+@media screen{
+html.dark{color-scheme:dark}
+.dark body{background:#0e1918;color:#e3f5eb}
+.dark :is(section,nav,dialog,.install),.dark dialog>div:first-child{background:#192b28!important;color:#e3f5eb;border-color:#3c5551}
+.dark :is(input,select,textarea,button){background:#203733;color:#ecfff5;border-color:#526c65}
+.dark button:is(:hover,.on){background:#355f50;color:white}
+.dark .primary,.dark .primary:hover{background:#ffbf72;color:#30200c}
+.dark :is(aside,summary,header span,a){color:#ffc58d}
+.dark .item{border-color:#45615a}
+.dark :focus-visible{outline-color:#ffd8a2}
+}
 </style>
 <header><div>◉ Meri<span>Thali</span></div><button id="language"></button></header>
 <small id="activeName"></small><main></main><nav></nav><script src="food.js"></script><script src="features.js"></script><script src="mobile.js"></script><script src="app.js"></script></html>
+

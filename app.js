@@ -15,12 +15,20 @@ const names=()=>t(['Breakfast','Lunch','Snacks','Dinner'],['नाश्ता',
 const units=()=>t(['piece','katori','cup','plate','g','ml'],['पीस','कटोरी','कप','प्लेट','ग्राम','मिली'])
 const all=()=>foods.concat(db.custom,additions),nameOf=f=>esc(f[hi?1:0])
 const rows=()=>db.items.filter(r=>r.day===day)
+function updateTheme(toggle=false){
+ const k=appPrefix+'appearance'
+ let dark=localStorage[k]?localStorage[k]==='dark':window.matchMedia?.('(prefers-color-scheme: dark)').matches
+ if(toggle){dark=!dark;localStorage[k]=dark?'dark':'light'}
+ document.documentElement.classList.toggle('dark',!!dark)
+ $('theme').textContent=dark?t('☀ Light','☀ हल्का'):t('☾ Dark','☾ गहरा')
+}
 function go(n=page){
  let now=dateKey(new Date())
  if(day===lastDay)day=now
  lastDay=now
  page=n;document.documentElement.lang=hi?'hi':'en'
- $('activeName').innerHTML=esc(family.names[family.active]||'')+btn(t('How to use','ऐप कैसे चलाएँ'),'showGuide()','wide')
+ $('activeName').innerHTML=esc(family.names[family.active]||'')+btn(t('How to use','ऐप कैसे चलाएँ'),'showGuide()','wide')+'<button id="theme" onclick="updateTheme(true)"></button>'
+ updateTheme()
  $('language').textContent=t('हिन्दी','English')
  document.querySelector('nav').innerHTML=t(['Home','＋ Food','Reports','Plan'],['होम','＋ खाना','रिपोर्ट','योजना']).map((s,i)=>btn(s,'go('+i+')',i===n?'on':'')).join('')
  ;[home,search,report,plan][n]();statusText();scrollTo(0,0)
@@ -93,6 +101,7 @@ function commit(r,j=-1){
 function portion(i,r={},j=-1){
  const f=all()[i],u=f[3],solid=u<4&&!(f[4]===1&&i>=foods.length&&i<foods.length+db.custom.length),oil=[3,4,5].includes(i)
  main.innerHTML=`<h1>${nameOf(f)}</h1>${day}
+ ${f[9]!=null?`<small>INDB · ${f[9]?esc(f[9])+' · ':''}${f[4]} ${u===2?'ml':'g'} ≈ ${Math.round(f[5])} kcal</small>`:''}
  <section><select id="slot">${choices(names(),r.meal??meal)}</select>
  ${field(t('How much?','कितना?'),'qty',r.q??(u<4?1:100))}
  <div class="row">${btn("−","stepQty(-1)")}${btn("+","stepQty(1)")}</div><select id="unit"><option value="${u}">${units()[u]}</option>${solid?`<option value="${u===2?5:4}">${units()[u===2?5:4]}</option>`:''}</select>
@@ -160,7 +169,7 @@ function voiceSearch(){
 async function readPhoto(file){
  if(!file)return
  const pic=$('pic'),msg=$('reading')
- $('photoMatch').innerHTML=''
+ $('photoMatch').innerHTML='';delete $('photoMatch').dataset.signature
  const source=URL.createObjectURL(file)
  pic.src=source
  msg.textContent=t('Use the label to enter the values below.','लेबल देखकर नीचे जानकारी भरें।')
@@ -168,7 +177,11 @@ async function readPhoto(file){
  await pic.decode()
  if(pic!==$('pic')||pic.src!==source)return
  matchPackage(pic)
- if(!window.TextDetector)return
+ if(!window.TextDetector){
+ msg.textContent=t('For text recognition, copy text from the photo in Photos or Lens, then paste it below.','फ़ोटो या Lens से लेबल का टेक्स्ट कॉपी करके नीचे डालें।')
+ $('labelText').closest('details').open=true
+ return
+ }
  const text=(await new TextDetector().detect(pic)).map(x=>x.rawValue).join('\n')
  if(pic!==$('pic')||pic.src!==source)return; if(text&&$('labelText')){$('labelText').value=text;$('labelText').closest('details').open=true;fillLabel()} if(text)msg.textContent=t('Verify the text before entering values · ','जानकारी भरने से पहले जाँचें · ')+text
  }catch{}finally{URL.revokeObjectURL(source)}
@@ -192,6 +205,7 @@ function plan(message=''){
  <section><b>${t('Daily reminder','रोज़ याद दिलाएँ')}</b>
  ${notifyHelp()}<select id="remMeal">${choices(names(),0)}</select><input type=time id="at" value="08:30">
  ${btn(t('Download calendar reminder','कैलेंडर रिमाइंडर डाउनलोड करें'),'calendarReminder()','wide')}
+ ${btn(t('All 4 reminders · 8:30, 13:30, 17:00, 20:30','चारों रिमाइंडर · 8:30, 13:30, 17:00, 20:30'),'calendarReminder(true)','wide')}
  <small>${t('Import the file into your calendar and enable alerts.','फ़ाइल कैलेंडर में जोड़ें और अलर्ट चालू करें।')}</small></section>
  <small>${t('Estimates only. This browser stores your diary locally. Clearing site data deletes it. Export regularly.','सिर्फ अनुमान। डेटा इसी ब्राउज़र में है। डेटा साफ करने से रिकॉर्ड हट जाएगा। रिपोर्ट डाउनलोड करते रहें।')}</small>`
  $('weight').oninput=()=>{$('weight').dataset.edited='1'}
@@ -224,13 +238,21 @@ function setTarget(forceEstimate=false){
  const msg=t('Plan saved. ','योजना सेव हुई। ')+(db.target?(manual?t('Manual target','अपना लक्ष्य'):t('Estimated target','अनुमानित लक्ष्य'))+' · '+db.target+' kcal':db.goal?estimateIssue(a):t('Tracking only.','केवल रिकॉर्ड।'))
  plan(msg);scrollTo(0,0)
 }
-function calendarReminder(){
+function calendarReminder(bundle=false){
  if(!$('at').value)return alert(t('Choose a reminder time','समय चुनें'))
  const dt=dateKey(new Date()).replaceAll('-','')+'T'+$('at').value.replace(':','')+'00'
  const label='MeriThali - '+t('Log ','दर्ज करें ')+names()[+$('remMeal').value]
  const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
  let body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MeriThali//Meals//EN','BEGIN:VEVENT','UID:meal-'+$('remMeal').value+'-'+$('at').value.replace(':','')+'@merithali','DTSTAMP:'+stamp,'DTSTART:'+dt,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:'+label,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+label,'TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
+ if(bundle){
+ const event=body.slice(body.indexOf('BEGIN:VEVENT'),body.indexOf('END:VCALENDAR'))
+ body=body.slice(0,body.indexOf('BEGIN:VEVENT'))+names().map((name,i)=>{
+ const time=['0830','1330','1700','2030'][i]
+ return event.replace(/UID:.*?\r/,'UID:daily-'+i+'@merithali\r').replace(dt,dt.slice(0,9)+time+'00').replaceAll(label,'MeriThali - '+t('Log ','दर्ज करें ')+name)
+ }).join('')+'END:VCALENDAR\r\n'
+ }
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar'}));a.download='MeriThali.ics';a.click()
 }
 go()
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{if($('connection'))$('connection').textContent=t('Offline setup failed. Reopen online.','ऑफ़लाइन सेटअप विफल। ऑनलाइन खोलें।')})
+
