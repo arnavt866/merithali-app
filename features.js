@@ -15,6 +15,8 @@ function calculator(){
  <p>${t('Optional for healthy adults 19–65. Select a goal and answer the health question above. Use your current weight.','19–65 वर्ष के स्वस्थ वयस्कों के लिए। ऊपर लक्ष्य, स्वास्थ्य की जानकारी और मौजूदा वज़न भरें।')}</p>
  ${field(t('Age','आयु'),'age',a.age||'')}
  ${field(t('Height in cm','लंबाई (सेमी)'),'height',a.height||'')}
+ <details><summary>${t('Use feet and inches','फ़ीट और इंच में भरें')}</summary>
+ <div oninput="inchesToCm()">${field(t('Feet','फ़ीट'),'ft')}${field(t('Inches','इंच'),'inch')}</div></details>
  <label>${t('Sex for calculation','गणना के लिए लिंग')}<select id="sex">${choices(t(['Select','Male','Female'],['चुनें','पुरुष','महिला']),a.sex||0)}</select></label>
  <label>${t('Usual activity','दैनिक गतिविधि')}<select id="activity">${choices(t(['Select','Mostly sitting','Light exercise','Regular exercise'],['चुनें','अधिकतर बैठे','हल्का व्यायाम','नियमित व्यायाम']),a.activity||0)}</select></label>
  ${btn(t('Calculate estimate','अनुमान देखें'),'calculateGoal()','wide')}
@@ -27,9 +29,9 @@ function measures(){
 }
 function calculateGoal(apply=false){
  let a=measures(),plan=energyPlan(a)
- if(!plan){$('calculated').textContent=t('Check your details. If outside the supported range or unsure, track only or ask your clinician for a target.','जानकारी जाँचें। संदेह हो तो केवल रिकॉर्ड करें या डॉक्टर से लक्ष्य पूछें।');return}
+ if(!plan){$('calculated').textContent=estimateIssue(a);return}
  $('calculated').innerHTML=`<p>${t('Estimated maintenance','वज़न बनाए रखने के लिए')} ≈ ${plan.maintain} kcal</p>${btn(t('Use and save','सेव करें')+' '+plan.target+' kcal','calculateGoal(true)','primary')}`
- if(apply){$('target').value=plan.target;db.measure={age:a.age,height:a.height,sex:a.sex,activity:a.activity};setTarget()}
+ if(apply){$('target').value=plan.target;db.measure={age:a.age,height:a.height,sex:a.sex,activity:a.activity};setTarget(true)}
 }
 function transferPanel(){
  return `<section><details><summary>${t('Back up or transfer this diary','डायरी का बैकअप या ट्रांसफ़र')}</summary>
@@ -56,7 +58,10 @@ function validateDiary(raw){
  for(const [day,w] of Object.entries(d.weights||{}))check(date(day)&&num(w))
  for(const key of ['target','goal','risk','diet'])check(d[key]==null||num(d[key]))
  check(d.hi==null||typeof d.hi==='boolean')
- return {name:name.slice(0,35),data:{favourites,items:d.items,custom:d.custom,done:d.done,weights:d.weights||{},target:d.target||0,goal:d.goal||0,risk:d.risk||0,diet:d.diet||0,hi:!!d.hi}}
+ for(const [dt,value] of Object.entries(d.targetHistory||{}))check(date(dt)&&num(value))
+ const measure={}
+ for(const key of ['height','age','sex','activity'])if(num(d.measure?.[key]))measure[key]=d.measure[key]
+ return {name:name.slice(0,35),data:{measure,originalTarget:num(d.originalTarget)?d.originalTarget:d.target||0,targetHistory:d.targetHistory||{},autoTarget:d.autoTarget===true,favourites,items:d.items,custom:d.custom,done:d.done,weights:d.weights||{},target:d.target||0,goal:d.goal||0,risk:d.risk||0,diet:d.diet||0,hi:!!d.hi}}
 }
 async function restoreDiary(file){
  if(!file)return
@@ -197,10 +202,8 @@ function fillLabel(){
 }
 function reviewDay(){
  const list=rows()
- if(!db.done.includes(day))return ''
- const [k]=stats(list),diff=k-db.target
- const status=db.target?(diff===0?t('At target','लक्ष्य पूरा'):Math.abs(diff)+' kcal '+(diff>0?t('above target','लक्ष्य से अधिक'):t('below target','लक्ष्य से कम'))):t('Logged','दर्ज किया')
- return `<section><b>✓ ${status}</b><p>${t('One day is only part of the picture. Check your weekly trend.','एक दिन से पूरा पता नहीं चलता। साप्ताहिक औसत देखें।')}</p>${btn(t('See week','सप्ताह देखें'),'period=7;go(2)','wide')}</section>`
+ if(!list.length)return ''
+ return '<section><b>'+t('Saved automatically','अपने आप सेव हुआ')+'</b><p>'+comparePlan(stats(list)[0],dailyGoal(day),db.done.includes(day))+'</p>'+btn(t('View report','रिपोर्ट देखें'),'period=1;go(2)','wide')+'</section>'
 }
 function parseMeal(input){
  const words={'ek':1,'one':1,'एक':1,'do':2,'two':2,'दो':2,'teen':3,'three':3,'तीन':3,'char':4,'chaar':4,'four':4,'चार':4,'half':0.5,'aadha':0.5,'आधा':0.5,'आधी':0.5}
@@ -249,4 +252,78 @@ function dayChart(dates,list){
  const k=stats(rs)[0]
  return `<div class="row"><small>${d.slice(5)} ${db.done.includes(d)?'✓':'·'}</small><span style="flex:1"><span style="display:block;background:${db.done.includes(d)?'#33836a':'#efa548'};width:${100*k/max}%;height:10px;border-radius:6px"></span></span><small>${k}</small></div>`
  }).join('')+'<small>'+t('✓ complete · partial days in amber','✓ पूरा · अधूरे दिन पीले रंग में')+'</small></section>'
+}
+function estimateIssue(a){
+ const issues=[]
+ if(!a.goal)issues.push(t('Track only is selected. Choose Lose, Maintain or Gain for an estimate.','केवल रिकॉर्ड चुना है। अनुमान के लिए वज़न घटाना, बनाए रखना या बढ़ाना चुनें।'))
+ if(a.risk===0)issues.push(t('Answer the health question. If unsure, keep tracking without an estimate.','स्वास्थ्य के सवाल का जवाब दें। संदेह हो तो बिना अनुमान के रिकॉर्ड करें।'))
+ if(a.risk===1)issues.push(t('A health concern was selected. Ask your clinician for a target. You can still save your details.','स्वास्थ्य संबंधी कारण से अनुमान बंद है। डॉक्टर से लक्ष्य पूछें। जानकारी सेव कर सकते हैं।'))
+ if(!a.sex)issues.push(t('Select sex for the equation.','गणना के लिए लिंग चुनें।'))
+ if(!a.activity)issues.push(t('Select your activity level.','गतिविधि चुनें।'))
+ if(!Number.isInteger(a.age)||a.age<19||a.age>65)issues.push(t('This calculator supports whole ages 19–65 only.','इस अनुमान के लिए आयु 19–65 पूर्ण वर्ष होनी चाहिए।'))
+ if(!(a.weight>=40&&a.weight<=220))issues.push(t('Enter weight in kg. Supported range 40–220 kg.','वज़न किलो में भरें। सीमा 40–220 किलो।'))
+ if(!(a.height>=130&&a.height<=220))issues.push(t('Enter height in centimetres (130–220), or use feet and inches.','लंबाई सेमी (130–220) या फ़ीट और इंच में भरें।'))
+ if(issues.length)return issues.join(' ')
+ const bmi=a.weight/(a.height/100)**2
+ if(bmi<18.5||bmi>=35)return t('Your calculated BMI is outside this app’s estimate range (18.5 to under 35). Use a clinician’s target.','बीएमआई इस ऐप की अनुमान सीमा (18.5 से 35 से कम) से बाहर है। डॉक्टर से लक्ष्य पूछें।')
+ if(a.goal===1&&bmi<25)return t('This app does not set a weight-loss target below BMI 25. You can estimate maintenance or enter a clinician’s target.','बीएमआई 25 से कम होने पर ऐप वज़न घटाने का लक्ष्य नहीं देता। रखरखाव का अनुमान लें या डॉक्टर का लक्ष्य भरें।')
+ if(a.goal===3&&bmi>=25)return t('This app does not set a weight-gain target at BMI 25 or above.','बीएमआई 25 या अधिक पर ऐप वज़न बढ़ाने का लक्ष्य नहीं देता।')
+ return t('The calculated calories fall outside this app’s safety limits. Use a clinician’s target.','अनुमान ऐप की सीमा से बाहर है। डॉक्टर से लक्ष्य पूछें।')
+}
+function inchesToCm(){
+ const ft=+$('ft').value,inc=+$('inch').value
+ $('height').value=Number.isInteger(ft)&&ft>0&&inc>=0&&inc<12?Math.round((ft*12+inc)*254)/100:''
+ $('calculated').textContent=''
+}
+function planWeight(){
+ const keys=Object.keys(db.weights||{}).filter(x=>x<=day).sort()
+ return db.weights?.[keys.at(-1)]||''
+}
+function dateMove(delta){
+ const d=new Date(day+'T12:00');d.setDate(d.getDate()+delta)
+ const date=dateKey(d)
+ if(date<=dateKey(new Date())){day=date;go()}
+}
+function reportDates(){
+ return `<div class="row">${btn(t('← Earlier','← पिछला'),'dateMove(-1)')}<input style="width:auto" aria-label="Report date" type="date" value="${day}" max="${dateKey(new Date())}" onchange="if(this.value&&this.value<=this.max){day=this.value;report()}">${day<dateKey(new Date())?btn(t('Later →','अगला →'),'dateMove(1)'):''}</div>`
+}
+function dailyGoal(d){
+ const keys=Object.keys(db.targetHistory||{}).filter(x=>x<=d).sort()
+ return keys.length?db.targetHistory[keys.at(-1)]:(db.originalTarget??db.target??0)
+}
+function comparePlan(k,target,confirmed){
+ if(!target)return t('Tracking only · No daily target','केवल रिकॉर्ड · लक्ष्य नहीं है')
+ const diff=Math.round(k-target)
+ const status=diff===0?t('At target','लक्ष्य पूरा'):Math.abs(diff)+' kcal '+(diff>0?t('above target','लक्ष्य से अधिक'):t('below target','लक्ष्य से कम'))
+ if(!confirmed)return status+' · '+t('Based on entries so far','अब तक की जानकारी')
+ const note=Math.abs(diff)<=target*.1?t('Close to plan','लक्ष्य के करीब'):diff>0?t('Above plan. Check the weekly trend.','लक्ष्य से अधिक। साप्ताहिक रुझान देखें।'):t('Below plan. Check for missing meals.','लक्ष्य से कम। छूटे भोजन जाँचें।')
+ return note+' · '+status
+}
+function reportStats(dates,list,complete){
+ const days=[...new Set(list.map(r=>r.day))]
+ if(!days.length)return '<p>'+t('No meals logged. Empty days do not count as zero.','भोजन दर्ज नहीं है। खाली दिन शून्य नहीं माने जाते।')+'</p>'
+ const count=days.length,avg=Math.round(stats(list)[0]/count)
+ let s=`<section><b>${t('Logged days','दर्ज दिन')} ${count}/${dates.length}</b><p>${t('Average logged','दर्ज औसत')} ${avg} kcal · ${t('Includes partial logs','अधूरी जानकारी सहित')}</p>`
+ if(dates.length>1&&complete.length){
+ const subset=complete.filter(d=>dailyGoal(d)>0)
+ if(subset.length){
+ const intake=stats(list.filter(r=>subset.includes(r.day)))[0]/subset.length
+ const target=subset.reduce((acc,d)=>acc+dailyGoal(d),0)/subset.length
+ s+='<p>'+t('Confirmed days with targets','लक्ष्य वाले पुष्ट दिन')+' ('+subset.length+') · '+comparePlan(intake,target,true)+'</p>'
+ }}
+ return s+'</section>'
+}
+function notifyHelp(){
+ return `<p>${t('For automatic iPhone alerts, use Apple Reminders. This app cannot send background alerts on its own.','iPhone पर अलर्ट के लिए Reminders इस्तेमाल करें। यह ऐप अपने आप अलर्ट नहीं भेजता।')}</p>
+ <details><summary>${t('Set up on iPhone','iPhone पर सेट करें')}</summary><p>${t('Say “Hey Siri, remind me every day at 8:30 AM to log breakfast in MeriThali.” Repeat for each meal.','Siri से कहें “Remind me every day at 8:30 AM to log breakfast in MeriThali.” हर भोजन के लिए दोहराएँ।')}</p>
+ <p>${t('Settings → Notifications → Reminders → Allow Notifications.','Settings → Notifications → Reminders → Allow Notifications चुनें।')}</p></details>`
+}
+if(typeof window.addEventListener==='function'){
+ const updateDay=()=>{
+ if(day===lastDay&&lastDay!==dateKey(new Date())&&(page===0||page===2))go()
+ }
+ window.addEventListener('pageshow',updateDay)
+ window.addEventListener('focus',updateDay)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDay()})
+ setInterval(updateDay,30000)
 }

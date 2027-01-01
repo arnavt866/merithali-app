@@ -29,7 +29,7 @@ $('language').onclick=()=>{db.hi=hi=!hi;save();go()}
 function summary(list,target){
  let [k,p,u]=stats(list)
  return `<div class="hero">${t('Estimated intake','अनुमानित खपत')}<br><strong>${k}</strong> kcal
- ${target?`<progress value="${k}" max="${target}"></progress>${target} kcal · ${Math.abs(target-k)} ${k>target?t('above target','लक्ष्य से अधिक'):t('remaining','बाकी')}`:''}
+ ${target?`<progress value="${k}" max="${target}"></progress>${t("Target","लक्ष्य")} ${target} kcal · ${Math.abs(target-k)} ${k>target?t('above target','लक्ष्य से अधिक'):t('remaining','बाकी')}`:''}
  <p>${t('Protein','प्रोटीन')} ≈ ${+p.toFixed(1)} g ${u?t('(partial)','(अधूरा)'):''}</p></div>`
 }
 function desc(r){return `${nameOf(all()[r.i])} · ${r.q} ${!hi&&r.q!==1&&r.unit<4?units()[r.unit]+'s':units()[r.unit]}${r.size===.7?t(' small',' छोटा'):r.size===1.4?t(' large',' बड़ा'):''}`}
@@ -52,7 +52,7 @@ function switchDiary(index){
  save();go(0)
 }
 function home(){
- main.innerHTML=familyPicker()+`<div class="row"><b>${day===dateKey(new Date())?t('Today','आज'):t('Diary','डायरी')}</b><input style="width:auto" type=date value="${day}" max="${dateKey(new Date())}" onchange="if(this.value&&this.value<=this.max){day=this.value;go()}else{go()}"></div>`+summary(rows(),db.target)+reviewDay()+favouriteMeals()+usual()+btn(t('＋ Add food','＋ खाना जोड़ें'),'go(1)','primary')+names().map((m,j)=>`<section><div class="row"><b>${m}</b>${btn(t('＋ Add','＋ जोड़ें'),'meal='+j+';go(1)')}</div>${rows().filter(r=>r.meal===j).map(r=>`<div class="item">${desc(r)}<br>${r.k} kcal · ${btn(t('Edit','बदलें'),'edit('+db.items.indexOf(r)+')')}</div>`).join('')}${rows().some(r=>r.meal===j)?btn(t('Save as favourite','पसंदीदा में रखें'),'rememberMeal('+j+')','wide'):''}</section>`).join('')+btn(db.done.includes(day)?t('✓ Complete · Reopen','✓ पूरा · फिर खोलें'):t('Finish this day','दिन पूरा करें'),'finish()','wide')+installHelp()
+ main.innerHTML=familyPicker()+`<div class="row"><b>${day===dateKey(new Date())?t('Today','आज'):t('Diary','डायरी')}</b><input style="width:auto" type=date value="${day}" max="${dateKey(new Date())}" onchange="if(this.value&&this.value<=this.max){day=this.value;go()}else{go()}"></div>`+summary(rows(),dailyGoal(day))+reviewDay()+favouriteMeals()+usual()+btn(t('＋ Add food','＋ खाना जोड़ें'),'go(1)','primary')+names().map((m,j)=>`<section><div class="row"><b>${m}</b>${btn(t('＋ Add','＋ जोड़ें'),'meal='+j+';go(1)')}</div>${rows().filter(r=>r.meal===j).map(r=>`<div class="item">${desc(r)}<br>${r.k} kcal · ${btn(t('Edit','बदलें'),'edit('+db.items.indexOf(r)+')')}</div>`).join('')}${rows().some(r=>r.meal===j)?btn(t('Save as favourite','पसंदीदा में रखें'),'rememberMeal('+j+')','wide'):''}</section>`).join('')+('<p><small>'+t('Meals and reports save automatically. Confirm only if the whole day is logged.','भोजन और रिपोर्ट अपने आप सेव होते हैं। सब दर्ज हो तो ही पुष्टि करें।')+'</small></p>')+btn(db.done.includes(day)?t('✓ Complete · Reopen','✓ पूरा · फिर खोलें'):t('Confirm full day (optional)','पूरा दिन दर्ज है (वैकल्पिक)'),'finish()','wide')+installHelp()
 }
 function finish(){if(!rows().length)return alert(t("Add a meal first","पहले भोजन जोड़ें"));db.done=db.done.includes(day)?db.done.filter(x=>x!==day):db.done.concat(day);save();go()}
 function search(){
@@ -122,13 +122,13 @@ function report(){
  let dates=Array.from({length:period===0?Number(day.slice(-2)):period},(_,j)=>{let d=new Date(day+'T12:00');d.setDate(d.getDate()-j);return dateKey(d)})
  let list=db.items.filter(r=>dates.includes(r.day)),complete=dates.filter(x=>db.done.includes(x)&&list.some(r=>r.day===x))
  let avg=complete.length?Math.round(stats(list.filter(r=>complete.includes(r.day)))[0]/complete.length):null
- main.innerHTML=`<h1>${t('Reports','रिपोर्ट')}</h1>${dates.at(-1)} — ${day}<p>${[1,7,30,0].map(n=>btn(n?n+t(' day(s)',' दिन'):t('Month to date','इस महीने'),'period='+n+';report()',period===n?'on':'')).join(' ')}</p>`+summary(list,period===1?db.target:0)+
- t('Completed days','पूरे दिन')+' '+complete.length+'/'+dates.length+(avg==null?'':` · ${t('Daily average','दैनिक औसत')} ${avg} kcal`)+
+ main.innerHTML=`<h1>${t('Reports','रिपोर्ट')}</h1>${reportDates()}${dates.at(-1)} — ${day}<p>${[1,7,30,0].map(n=>btn(n?n+t(' day(s)',' दिन'):t('Month to date','इस महीने'),'period='+n+';report()',period===n?'on':'')).join(' ')}</p>`+summary(list,period===1?dailyGoal(day):0)+reportStats(dates,list,complete)+
+ t('Confirmed full days','पुष्ट पूरे दिन')+' '+complete.length+'/'+dates.length+(avg==null?'':` · ${t('Daily average','दैनिक औसत')} ${avg} kcal`)+
  '<p>'+btn(t('Print / PDF','प्रिंट / PDF'),'print()')+btn('CSV','exportReport()')+(navigator.share?btn(t('Share','साझा करें'),'exportReport(true)'):'')+'</p>'+
- dates.map(d=>{let l=list.filter(r=>r.day===d);return l.length?`<section><b>${d} · ${stats(l)[0]} kcal</b><br>${complete.includes(d)?'✓':t('Incomplete','अधूरा')}${l.map(r=>`<div class=item>${names()[r.meal]} · ${desc(r)} · ${r.k} kcal</div>`).join('')}</section>`:''}).join('')
+ dates.map(d=>{let l=list.filter(r=>r.day===d);return l.length?`<section><b>${d} · ${stats(l)[0]} kcal</b><br>${complete.includes(d)?t('✓ Confirmed','✓ पुष्ट'):t('Auto-saved · unconfirmed','अपने आप सेव · पुष्टि बाकी')}<p>${comparePlan(stats(l)[0],dailyGoal(d),complete.includes(d))}</p>${l.map(r=>`<div class=item>${names()[r.meal]} · ${desc(r)} · ${r.k} kcal</div>`).join('')}</section>`:''}).join('')
  const byMeal=names().map((name,i)=>'<div class="row"><span>'+name+'</span><b>'+stats(list.filter(r=>r.meal===i))[0]+' kcal</b></div>').join('')
  main.innerHTML='<h2>'+esc(family.names[family.active]||t('My diary','मेरी डायरी'))+'</h2>'+main.innerHTML+'<section><b>'+t('Meal totals','भोजन का कुल योग')+'</b>'+byMeal+'</section>'+weightHistory(dates)+nutrientsReport(list)+dayChart(dates,list);window.exportReport=(share=false)=>{
- let csv=[['Date','Meal','Food','Quantity','Unit','Portion multiplier','Oil setting (cheela)','Extra fat tsp','Extra sugar tsp','kcal','Protein g',...nutrientLabels(),'Completed'],...list.map(r=>[r.day,names()[r.meal],all()[r.i][hi?1:0],r.q,units()[r.unit],r.size,[3,4,5].includes(r.i)?['None','Light','Regular','Extra'][r.o]:'',r.fat,r.sugar,r.k,r.p??'',...nutrients(r).map(x=>x??''),complete.includes(r.day)])].map(row=>row.map(x=>'"'+String(x).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
+ let csv=[['Date','Meal','Food','Quantity','Unit','Portion multiplier','Oil setting (cheela)','Extra fat tsp','Extra sugar tsp','kcal','Protein g',...nutrientLabels(),'Day target kcal','Confirmed full day'],...list.map(r=>[r.day,names()[r.meal],all()[r.i][hi?1:0],r.q,units()[r.unit],r.size,[3,4,5].includes(r.i)?['None','Light','Regular','Extra'][r.o]:'',r.fat,r.sugar,r.k,r.p??'',...nutrients(r).map(x=>x??''),dailyGoal(r.day)||'',complete.includes(r.day)])].map(row=>row.map(x=>'"'+String(x).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
  if(share)return shareCsv(new Blob(['\ufeff',csv],{type:'text/csv'}),'MeriThali-'+day+'.csv')
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));a.download='MeriThali-'+day+'.csv';a.click()
  }
@@ -177,21 +177,25 @@ function weightHistory(dates){
  let data=dates.filter(d=>db.weights?.[d])
  return data.length?'<section><b>'+t('Weight','वज़न')+'</b>'+data.map(d=>`<p>${d} · ${db.weights[d]} kg</p>`).join('')+'</section>':''
 }
-function plan(){
- main.innerHTML=`<h1>${t('My plan','मेरी योजना')}</h1><section>
+function plan(message=''){
+ main.innerHTML=`<h1>${t('My plan','मेरी योजना')}</h1><div role="status" id="saved">${esc(message)}</div><section>
  <label>${t('Goal','लक्ष्य')}<select id="goal">${choices(t(['Track only','Lose weight','Maintain weight','Gain weight'],['केवल रिकॉर्ड','वज़न घटाना','वज़न बनाए रखना','वज़न बढ़ाना']),db.goal||0)}</select></label>
- ${field(t('Daily calorie target (optional)','डॉक्टर से तय कैलोरी (वैकल्पिक)'),'target',db.target||'')}
+ ${field(t('Daily kcal · leave blank to estimate','कैलोरी · अनुमान के लिए खाली छोड़ें'),'target',db.target||'')}
+ <small>${t('Save plan estimates a target when eligible. A manually entered target takes priority.','योजना सेव करने पर पात्र होने पर लक्ष्य मिलता है। हाथ से भरा लक्ष्य प्राथमिक है।')}</small>
  <label>${t('Any allergies, medical diet, pregnancy, breastfeeding, under 18 or other dietary concerns?','एलर्जी, बीमारी, खास परहेज़, गर्भावस्था, स्तनपान, आयु 18 से कम या अन्य चिंता?')}
  <select id="risk">${choices(t(['Unsure / skip','Yes','None'],['पता नहीं','हाँ','नहीं']),db.risk||0)}</select></label>
  <label>${t('Food preferences','भोजन पसंद')}<select id="diet">${choices(t(['Vegetarian','Include eggs and chicken','Vegan'],['शाकाहारी','अंडे और चिकन सहित','वीगन']),db.diet||0)}</select></label>
- ${field(t('Weight in kg','वज़न किलो में')+' · '+day,'weight',db.weights?.[day]||'')}
+ ${field(t('Weight in kg','वज़न किलो में')+' · '+day,'weight',planWeight())}
  ${calculator()}${btn(t('Save plan','सेव करें'),'setTarget()','primary')}</section>
  ${suggestions()}${transferPanel()}
  <section><b>${t('Daily reminder','रोज़ याद दिलाएँ')}</b>
- <select id="remMeal">${choices(names(),0)}</select><input type=time id="at" value="08:30">
+ ${notifyHelp()}<select id="remMeal">${choices(names(),0)}</select><input type=time id="at" value="08:30">
  ${btn(t('Download calendar reminder','कैलेंडर रिमाइंडर डाउनलोड करें'),'calendarReminder()','wide')}
  <small>${t('Import the file into your calendar and enable alerts.','फ़ाइल कैलेंडर में जोड़ें और अलर्ट चालू करें।')}</small></section>
  <small>${t('Estimates only. This browser stores your diary locally. Clearing site data deletes it. Export regularly.','सिर्फ अनुमान। डेटा इसी ब्राउज़र में है। डेटा साफ करने से रिकॉर्ड हट जाएगा। रिपोर्ट डाउनलोड करते रहें।')}</small>`
+ $('weight').oninput=()=>{$('weight').dataset.edited='1'}
+ $('goal').onchange=()=>{if(+$('goal').value>0)$('age').closest('details').open=true}
+
 }
 function suggestions(){
  
@@ -204,18 +208,27 @@ function suggestions(){
  return '<p><b>'+names()[j]+'</b><br>'+list.join(t('<br>or ','<br>या '))+'</p>'
  }).join('')+'<small>'+t('One regular serving each. Ideas only, not a prescribed daily intake.','हर चीज़ की एक सामान्य सर्विंग। ये केवल विकल्प हैं।')+'</small></section>'
 }
-function setTarget(){
+function setTarget(forceEstimate=false){
  if(!$('target').checkValidity()||!$('weight').checkValidity())return alert(t('Check your goal and weight','लक्ष्य और वज़न जाँचें'))
- for(const key of ['target','goal','diet','risk'])db[key]=+$(key).value
- if(+$('weight').value>0)(db.weights??={})[day]=+$('weight').value
- save();go()
+ const a=measures(), proposed=energyPlan(a),entered=+$('target').value
+ const manual=!!entered&&(!db.autoTarget||entered!==db.target)&&!forceEstimate
+ db.measure={age:a.age,height:a.height,sex:a.sex,activity:a.activity}
+ db.originalTarget??=db.target||0
+ for(const key of ['goal','diet','risk'])db[key]=+$(key).value
+ db.autoTarget=!!(!manual&&proposed)
+ db.target=manual?entered:proposed?.target||0
+ ;(db.targetHistory??={})[dateKey(new Date())]=db.target
+ if(a.weight>0&&(a.weight!==planWeight()||$('weight').dataset?.edited))(db.weights??={})[day]=a.weight
+ save()
+ const msg=t('Plan saved. ','योजना सेव हुई। ')+(db.target?(manual?t('Manual target','अपना लक्ष्य'):t('Estimated target','अनुमानित लक्ष्य'))+' · '+db.target+' kcal':db.goal?estimateIssue(a):t('Tracking only.','केवल रिकॉर्ड।'))
+ plan(msg);scrollTo(0,0)
 }
 function calendarReminder(){
- if(!$('at').value)return
+ if(!$('at').value)return alert(t('Choose a reminder time','समय चुनें'))
  const dt=dateKey(new Date()).replaceAll('-','')+'T'+$('at').value.replace(':','')+'00'
- const label='MeriThali - '+names()[+$('remMeal').value]
+ const label='MeriThali - '+t('Log ','दर्ज करें ')+names()[+$('remMeal').value]
  const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
- let body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MeriThali//Meals//EN','BEGIN:VEVENT','UID:'+Date.now()+'@merithali','DTSTAMP:'+stamp,'DTSTART:'+dt,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:'+label,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+label,'TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
+ let body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MeriThali//Meals//EN','BEGIN:VEVENT','UID:meal-'+$('remMeal').value+'-'+$('at').value.replace(':','')+'@merithali','DTSTAMP:'+stamp,'DTSTART:'+dt,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:'+label,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+label,'TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar'}));a.download='MeriThali.ics';a.click()
 }
 go()

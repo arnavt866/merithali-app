@@ -1,5 +1,5 @@
 const prefix='merithali-'+self.registration.scope+'-'
-const key=prefix+'8'
+const key=prefix+'10'
 const assets=['./','./index.html','./app.js','./food.js','./features.js','./manifest.webmanifest','./icon.svg','./mobile.js','./icon-180.png','./icon-192.png','./icon-512.png']
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(key)
