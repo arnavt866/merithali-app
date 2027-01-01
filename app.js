@@ -20,7 +20,7 @@ function go(n=page){
  if(day===lastDay)day=now
  lastDay=now
  page=n;document.documentElement.lang=hi?'hi':'en'
- $('activeName').textContent=family.names[family.active]||''
+ $('activeName').innerHTML=esc(family.names[family.active]||'')+btn(t('How to use','ऐप कैसे चलाएँ'),'showGuide()','wide')
  $('language').textContent=t('हिन्दी','English')
  document.querySelector('nav').innerHTML=t(['Home','＋ Food','Reports','Plan'],['होम','＋ खाना','रिपोर्ट','योजना']).map((s,i)=>btn(s,'go('+i+')',i===n?'on':'')).join('')
  ;[home,search,report,plan][n]();statusText();scrollTo(0,0)
@@ -56,7 +56,7 @@ function home(){
 }
 function finish(){if(!rows().length)return alert(t("Add a meal first","पहले भोजन जोड़ें"));db.done=db.done.includes(day)?db.done.filter(x=>x!==day):db.done.concat(day);save();go()}
 function search(){
- main.innerHTML=`<h1>${t('What did you eat?','आपने क्या खाया?')}</h1>${day}<select aria-label="Meal" onchange="meal=+this.value">${choices(names(),meal)}</select>
+ main.innerHTML=`<h1>${t('What did you eat?','आपने क्या खाया?')}</h1>${day}<select id="mealSlot" aria-label="Meal" onchange="meal=+this.value">${choices(names(),meal)}</select>
  <p><input id="query" aria-label="${t('Search food','भोजन खोजें')}" type="search" placeholder="${t('Search cheela, curd, दाल…','चीला, दाल, roti…')}" oninput="results()"></p>
  ${btn(t('＋ New food or packet label','＋ नया खाना या पैकेट'),'custom()','wide')}
  <div class="row">${btn(t('Speak a food','बोलकर खोजें'),'voiceSearch()')}${btn(t('Photo or label','फोटो या लेबल'),'custom()')}</div>${mealHint()}<aside id="notice"></aside>${btn(t('Make a home recipe','घर की रेसिपी बनाएँ'),'recipe()','wide')}<div id="results"></div>`;results()
@@ -182,8 +182,9 @@ function plan(message=''){
  <label>${t('Goal','लक्ष्य')}<select id="goal">${choices(t(['Track only','Lose weight','Maintain weight','Gain weight'],['केवल रिकॉर्ड','वज़न घटाना','वज़न बनाए रखना','वज़न बढ़ाना']),db.goal||0)}</select></label>
  ${field(t('Daily kcal · leave blank to estimate','कैलोरी · अनुमान के लिए खाली छोड़ें'),'target',db.target||'')}
  <small>${t('Save plan estimates a target when eligible. A manually entered target takes priority.','योजना सेव करने पर पात्र होने पर लक्ष्य मिलता है। हाथ से भरा लक्ष्य प्राथमिक है।')}</small>
- <label>${t('Any allergies, medical diet, pregnancy, breastfeeding, under 18 or other dietary concerns?','एलर्जी, बीमारी, खास परहेज़, गर्भावस्था, स्तनपान, आयु 18 से कम या अन्य चिंता?')}
- <select id="risk">${choices(t(['Unsure / skip','Yes','None'],['पता नहीं','हाँ','नहीं']),db.risk||0)}</select></label>
+ <label>${t('Health and diet','स्वास्थ्य और खानपान')}
+ <select id="risk">${choices(t(['Unsure / skip','Health concern or special diet','None','Food allergy only','Doctor approved general estimate'],['पता नहीं','बीमारी या खास आहार','कोई नहीं','केवल खाने से एलर्जी','डॉक्टर ने सामान्य अनुमान की अनुमति दी']),db.risk||0)}</select></label>
+ <small>${t('Pregnant or breastfeeding? Choose Health concern. For a medical condition, use a target from your clinician or select doctor approval only if they confirmed a general estimate suits this goal.','गर्भावस्था या स्तनपान में बीमारी या खास आहार चुनें। बीमारी होने पर डॉक्टर का लक्ष्य भरें। इस लक्ष्य के लिए डॉक्टर ने सामान्य अनुमान की अनुमति दी हो तभी अंतिम विकल्प चुनें।')}</small>
  <label>${t('Food preferences','भोजन पसंद')}<select id="diet">${choices(t(['Vegetarian','Include eggs and chicken','Vegan'],['शाकाहारी','अंडे और चिकन सहित','वीगन']),db.diet||0)}</select></label>
  ${field(t('Weight in kg','वज़न किलो में')+' · '+day,'weight',planWeight())}
  ${calculator()}${btn(t('Save plan','सेव करें'),'setTarget()','primary')}</section>
@@ -202,11 +203,11 @@ function suggestions(){
  let text=db.target?`<p>${t('Daily target','दैनिक लक्ष्य')} · ${db.target} kcal</p>`:''
  if(db.risk!==2)return text+'<section>'+t('Food suggestions are off. Ask your clinician about suitable meals.','भोजन सुझाव बंद हैं। अपने डॉक्टर से सलाह लें।')+'</section>'
  const menu=db.diet===1?[[25,33],[21,2],[27],[0,1,18]]:db.diet===2?[[11],[2,16],[27],[0,1,18]]:[[3,26],[0,1,18],[7,28],[24,7]]
- return text+'<section><b>'+t('Meal ideas · check ingredients','भोजन के विकल्प · सामग्री जाँचें')+'</b>'+menu.map((set,j)=>{
+ return text+'<section><details><summary>'+t('Meal ideas · check ingredients','भोजन के विकल्प · सामग्री जाँचें')+'</summary>'+menu.map((set,j)=>{
  let other=[[12],[2,17],[28],[13,15]][j]
  let list=[set,other].map(ids=>ids.map(i=>nameOf(foods[i])).join(' + ')+' ≈ '+ids.reduce((k,i)=>k+foods[i][5],0)+' kcal')
  return '<p><b>'+names()[j]+'</b><br>'+list.join(t('<br>or ','<br>या '))+'</p>'
- }).join('')+'<small>'+t('One regular serving each. Ideas only, not a prescribed daily intake.','हर चीज़ की एक सामान्य सर्विंग। ये केवल विकल्प हैं।')+'</small></section>'
+ }).join('')+'<small>'+t('One regular serving each. Ideas only, not a prescribed daily intake.','हर चीज़ की एक सामान्य सर्विंग। ये केवल विकल्प हैं।')+'</small></details></section>'
 }
 function setTarget(forceEstimate=false){
  if(!$('target').checkValidity()||!$('weight').checkValidity())return alert(t('Check your goal and weight','लक्ष्य और वज़न जाँचें'))

@@ -1,6 +1,6 @@
 // Deliberately conservative eligibility for generic planning. Individual targets stay editable.
 function energyPlan({age,height,weight,sex,activity,goal,risk}){
- if(risk!==2||!Number.isInteger(age)||age<19||age>65||!(height>=130&&height<=220&&weight>=40&&weight<=220)||![1,2].includes(sex)||![1,2,3].includes(activity)||![1,2,3].includes(goal))return null
+ if(![2,3,4].includes(risk)||!Number.isInteger(age)||age<19||age>65||!(height>=130&&height<=220&&weight>=40&&weight<=220)||![1,2].includes(sex)||![1,2,3].includes(activity)||![1,2,3].includes(goal))return null
  const bmi=weight/(height/100)**2
  if(bmi<18.5||bmi>=35||(goal===1&&bmi<25)||(goal===3&&bmi>=25))return null
  const rest=10*weight+6.25*height-5*age+(sex===1?5:-161)
@@ -185,7 +185,7 @@ function nutrients(r){
 }
 function nutrientsReport(list){
  const data=list.map(nutrients)
- return '<section><b>'+t('Label nutrients','लेबल के पोषक तत्व')+'</b><p>'+t('Only entries with known values count. The fraction shows coverage.','केवल उपलब्ध जानकारी शामिल है। साथ में प्रविष्टियों की संख्या है।')+'</p>'+nutrientLabels().map((label,i)=>{
+ return '<section><b>'+t('Label nutrients','लेबल के पोषक तत्व')+'</b><p>'+t('1/3 means only one of three entries has this value. Missing values are unknown, not zero.','केवल उपलब्ध जानकारी शामिल है। साथ में प्रविष्टियों की संख्या है।')+'</p>'+nutrientLabels().map((label,i)=>{
  const values=data.map(x=>x[i]).filter(x=>x!=null)
  return `<div class="row"><span>${label}</span><b>${values.length?+values.reduce((a,b)=>a+b,0).toFixed(1):'—'} <small>(${values.length}/${list.length})</small></b></div>`
  }).join('')+'</section>'
@@ -326,4 +326,32 @@ if(typeof window.addEventListener==='function'){
  window.addEventListener('focus',updateDay)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDay()})
  setInterval(updateDay,30000)
+}
+
+function showGuide(){
+ const dlg=document.createElement('dialog')
+ dlg.style.cssText='width:min(90vw,420px);max-height:82vh;border:none;border-radius:18px;color:inherit;padding:16px;line-height:1.45'
+ const title=t('How to use','ऐप कैसे चलाएँ')
+ dlg.setAttribute('aria-label',title)
+ const steps=t([
+ ['Check the name and date','Open Home. Choose the right person and day before adding food.'],
+ ['Add food anytime','Tap + Add food. Choose Breakfast, Lunch, Snacks or Dinner. You can add Snacks as often as you like.'],
+ ['Choose how much','Search for cheela, tap the food, choose the quantity and tap Save meal. For several foods try “2 roti, 1 chai”, then Review full meal and Save all.'],
+ ['Check your day','Tap Reports, then 1 day(s). Each saved meal counts immediately. Confirm full day is optional. Add forgotten food on the same date.'],
+ ['Read your totals','Calories and protein are estimates. Other nutrients depend on label details. Check how many entries have data.'],
+ ['Set a goal','In Plan, choose your goal and health setting. Enter your details and tap Save plan, or enter your clinician’s target. Home compares saved meals with your target.'],
+ ['Keep a copy','Your diary stays on this device. Back it up in Plan before clearing data or changing phones.']
+ ],[
+ ['नाम और तारीख देखें','घर पर सही व्यक्ति और तारीख चुनें।'],
+ ['कभी भी खाना जोड़ें','खाना जोड़ें दबाएँ। नाश्ता, दोपहर, स्नैक्स या रात चुनें। स्नैक्स कई बार जोड़ सकते हैं।'],
+ ['मात्रा चुनें','चीला खोजें, उस पर दबाएँ और मात्रा चुनकर सेव करें। एक साथ कई चीज़ों के लिए “दो रोटी और एक चाय” लिखें, जाँचें और सब सेव करें।'],
+ ['दिन का हिसाब देखें','रिपोर्ट में एक दिन चुनें। खाना सेव करते ही जुड़ जाता है। दिन पूरा होने की पुष्टि ज़रूरी नहीं है। भूला हुआ खाना उसी तारीख पर जोड़ें।'],
+ ['पोषण समझें','कैलोरी और प्रोटीन अनुमान हैं। बाकी पोषक तत्व लेबल की जानकारी पर निर्भर हैं। देखें कितनी चीज़ों की जानकारी मिली है।'],
+ ['लक्ष्य चुनें','योजना में लक्ष्य, स्वास्थ्य और अपनी जानकारी भरकर सेव करें। डॉक्टर का लक्ष्य भी भर सकते हैं। घर पर लक्ष्य से तुलना देखें।'],
+ ['कॉपी रखें','डायरी इसी फ़ोन पर है। फ़ोन बदलने या डेटा मिटाने से पहले योजना में बैकअप लें।']
+ ])
+ dlg.innerHTML='<div style="position:sticky;top:0;background:white">'+btn(t('Close guide','बंद करें'),'this.closest(&quot;dialog&quot;).close()','wide')+'</div><h2>'+title+'</h2>'+steps.map(([a,b],i)=>`<p><b>${i+1}. ${a}</b><br>${b}</p>`).join('')
+ document.body.append(dlg)
+ dlg.onclose=()=>dlg.remove()
+ dlg.showModal()
 }
